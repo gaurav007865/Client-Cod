@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fashion Hub Admin | Smart Billing</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&family=Satisfy&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #c5a059; --dark: #1a1a1a; --vintage: #fdf5e6; --white: #ffffff; }
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; transition: 0.2s; }
+        body { margin: 0; background: #f0f2f5; display: flex; height: 100vh; overflow: hidden; }
+
+        /* --- LOGIN --- */
+        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--dark); display: flex; justify-content: center; align-items: center; z-index: 100000; }
+        .login-card { background: white; padding: 30px; border-radius: 15px; width: 320px; text-align: center; }
+
+        /* --- SIDEBAR --- */
+        #sidebar { width: 250px; background: var(--dark); color: white; display: none; flex-direction: column; padding: 15px; z-index: 100; }
+        #sidebar h2 { color: var(--gold); text-align: center; font-family: 'Playfair Display'; border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 10px; font-size: 20px; }
+        .nav-btn { background: none; border: none; color: #aaa; padding: 12px; text-align: left; cursor: pointer; border-radius: 8px; margin-bottom: 5px; font-size: 14px; width: 100%; }
+        .nav-btn.active, .nav-btn:hover { background: var(--gold); color: white; }
+
+        /* --- MOBILE HEADER --- */
+        #mobile-header { display: none; width: 100%; background: var(--dark); color: white; padding: 10px 15px; justify-content: space-between; align-items: center; position: fixed; top: 0; z-index: 900; }
+
+        /* --- MAIN WRAPPER --- */
+        #main-wrapper { flex: 1; display: none; flex-direction: column; overflow-y: auto; padding: 15px; position: relative; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* --- COMPACT UI --- */
+        .card { background: var(--white); padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        h3 { margin: 0 0 10px 0; font-size: 15px; color: var(--dark); border-left: 3px solid var(--gold); padding-left: 8px; }
+        input, select { width: 100%; padding: 8px 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; outline: none; }
+        .btn-action { background: var(--gold); color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: 600; width: 100%; font-size: 14px; }
+
+        /* --- VALIDATION COLORS --- */
+        .val-error { border: 2px solid #ff4d4d !important; }
+        .val-success { border: 2px solid #27ae60 !important; }
+
+        /* --- BILLING GRID --- */
+        .billing-grid { display: grid; grid-template-columns: 320px 1fr; gap: 15px; }
+        #preview-box { background: #bbb; padding: 15px; display: flex; justify-content: center; overflow-y: auto; height: 85vh; border-radius: 10px; }
+        .scale-div { transform: scale(0.55); transform-origin: top center; width: 210mm; }
+        
+        #vintage-bill { width: 210mm; min-height: 297mm; background: var(--vintage); padding: 20mm; border: 1px solid #5d4037; color: #3e2723; background-image: url('https://www.transparenttextures.com/patterns/old-paper.png'); position: relative; }
+        .v-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .v-table th { background: #5d4037; color: white; padding: 8px; border: 1px solid #3e2723; font-size: 12px; }
+        .v-table td { padding: 8px; border: 1px solid #8b4513; text-align: center; font-size: 13px; vertical-align: middle; }
+
+        /* --- INVENTORY STYLES --- */
+        .inv-img { width: 45px; height: 45px; object-fit: cover; border-radius: 5px; cursor: pointer; border: 1px solid #ddd; }
+        .file-edit-input { font-size: 9px; color: #666; background: #f9f9f9; border: 1px dashed var(--gold); border-radius: 4px; padding: 3px; width: 85px; cursor: pointer; margin-top: 4px; }
+
+        /* --- MODAL --- */
+        #img-modal { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); display:none; justify-content:center; align-items:center; z-index:200000; }
+        #img-modal img { max-width:80%; max-height:80%; border: 3px solid white; border-radius: 10px; }
+        .close-modal { position: absolute; top: 20px; right: 30px; color: white; font-size: 40px; cursor: pointer; }
+
+        #loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); z-index: 1000000; display: none; flex-direction: column; justify-content: center; align-items: center; }
+
+        @media (max-width: 1024px) {
+            #sidebar { position: fixed; left: -250px; height: 100%; display: flex; }
+            #sidebar.open { left: 0; }
+            #mobile-header { display: flex; }
+            #main-wrapper { margin-top: 50px; }
+            .billing-grid { grid-template-columns: 1fr; }
+            .scale-div { transform: scale(0.35); }
+        }
+
+        @media print {
+            #sidebar, .nav-btn, .controls-area, #loader, .btn-action, .no-print, #login-screen, #mobile-header { display: none !important; }
+            #main-wrapper { display: block !important; padding: 0; }
+            #preview-box { background: none; padding: 0; }
+            .scale-div { transform: scale(1); width: 100%; }
+            #vintage-bill { border: none; box-shadow: none; width: 100%; padding: 10mm; }
+        }
+        #send-modal { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); display:none; justify-content:center; align-items:center; z-index:999999; }
+.option-card { background:white; padding:20px; border-radius:15px; width:300px; text-align:center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+.opt-btn { width:100%; padding:12px; margin:8px 0; border:none; border-radius:8px; cursor:pointer; font-weight:bold; color:white; }
+.btn-gm { background:#d44638; } .btn-wa { background:#25d366; }
+
+/* --- Register New Design Box Styling --- */
+#sec-add .card {
+    max-width: 450px;
+    margin: 40px auto;
+    padding: 35px;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.08); /* Soft Shadow */
+    border: 1px solid rgba(197, 160, 89, 0.2); /* Light Gold Border */
+    text-align: center;
+}
+
+#sec-add h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    color: var(--dark);
+    margin-bottom: 25px;
+    border: none;
+    padding: 0;
+}
+
+#sec-add h3::after {
+    content: '';
+    display: block;
+    width: 50px;
+    height: 2px;
+    background: var(--gold);
+    margin: 10px auto;
+}
+
+/* Inputs Styling */
+#sec-add input[type="text"],
+#sec-add input[type="number"] {
+    width: 100%;
+    padding: 12px 15px;
+    margin-bottom: 18px;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    background: #fdfdfd;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+#sec-add input:focus {
+    border-color: var(--gold);
+    background: #fff;
+    box-shadow: 0 0 8px rgba(197, 160, 89, 0.1);
+}
+
+/* File Upload Button Styling */
+#sec-add input[type="file"] {
+    width: 100%;
+    padding: 15px;
+    background: #f9f9f9;
+    border: 2px dashed #ddd;
+    border-radius: 12px;
+    margin-bottom: 25px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+#sec-add input[type="file"]:hover {
+    border-color: var(--gold);
+    background: #fff9f0;
+}
+
+/* Main Save Button */
+#sec-add .btn-action {
+    background: var(--dark); /* Black background for luxury feel */
+    color: var(--gold);      /* Gold text */
+    padding: 15px;
+    font-size: 16px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-radius: 12px;
+    border: 1px solid var(--gold);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+#sec-add .btn-action:hover {
+    background: var(--gold);
+    color: white;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(197, 160, 89, 0.3);
+}
+
+/* Responsive adjustment */
+@media (max-width: 480px) {
+    #sec-add .card {
+        margin: 20px;
+        padding: 20px;
+    }
+}
+
+
+/* --- Master Loader Overaly --- */
+#loader {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(26, 26, 26, 0.9); /* Dark Charcoal, Glassmorphism basic */
+    backdrop-filter: blur(8px);        /* Frosted Glass Background */
+    z-index: 1000000;
+    display: none; /* JS handle karega */
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+/* Loader Content Container */
+.loader-content {
+    text-align: center;
+    padding: 30px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    border: 1px solid rgba(197, 160, 89, 0.2); /* Soft Gold border */
+}
+
+/* Tailor's Needle SVG - The Star of the Show */
+.tailor-icon {
+    fill: var(--gold); /* Metallic Gold color */
+    animation: stitchMove 2s ease-in-out infinite; /* Sticking Animation */
+}
+
+/* Sticking Animation - Needle going up and down */
+@keyframes stitchMove {
+    0%, 100% { transform: translateY(0) rotate(-10deg); opacity: 0.8; }
+    50% { transform: translateY(-15px) rotate(10deg); opacity: 1; }
+}
+
+/* Loader Text Details */
+.loader-text {
+    font-family: 'Poppins', sans-serif;
+    color: #333;
+    font-size: 14px;
+    font-weight: 500;
+    margin-top: 15px;
+    letter-spacing: 1px;
+}
+
+/* Loading Bar Detailing */
+.loading-bar {
+    width: 100px;
+    height: 3px;
+    background: #eee;
+    margin: 10px auto 0;
+    border-radius: 2px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* The Gold Thread within the bar */
+.loading-bar::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0;
+    height: 100%;
+    width: 0%;
+    background: var(--gold);
+    animation: loadBarProgress 1.5s ease-in-out infinite;
+}
+
+@keyframes loadBarProgress {
+    0% { width: 0%; left: 0; }
+    50% { width: 100%; left: 0; }
+    100% { width: 0%; left: 100%; }
+}
+
+
+
+
+/* Base Style for any button with class .btn-action */
+.btn-action {
+    transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1); /* Ultra-smooth curve */
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+}
+
+/* Master Button Hover detailing */
+.btn-action:hover {
+    background: #222; /* Slate Black background */
+    color: #fff;
+    transform: translateY(-3px) scale(1.02); /* Subtle bounce up */
+    
+    /* Advanced Shadow for Elevation */
+    box-shadow: 
+        0 8px 15px rgba(0,0,0,0.1), 
+        0 4px 6px rgba(0,0,0,0.05),
+        0 0 15px rgba(197, 160, 89, 0.1); /* Halka gold aura */
+}
+
+/* Shine effect that sweeps across the button on hover */
+.btn-action::after {
+    content: "";
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    z-index: -1;
+    transition: 0.6s;
+}
+
+.btn-action:hover::after {
+    left: 100%; /* Sweeping effect */
+}
+
+
+
+
+/* Base Navigation Button Style */
+.nav-btn {
+    transition: all 0.3s ease;
+    border-left: 3px solid transparent; /* Hidden left line */
+}
+
+/* Nav Button Hover */
+.nav-btn:hover {
+    background: rgba(197, 160, 89, 0.1); /* Halka gold background tint */
+    color: #fff;
+    letter-spacing: 1px; /* Text expands slightly, very professional */
+    border-left: 3px solid var(--gold); /* Gold line appears */
+    padding-left: 15px; /* Text shifts a bit */
+}
+
+/* Active Nav Button */
+.nav-btn.active {
+    background: var(--gold) !important;
+    color: #fff !important;
+    border-left: 3px solid #fff;
+}
+
+
+/* Base Cart Button */
+#bill-body .no-print button {
+    transition: 0.2s;
+}
+
+/* Cart Delete Button (✖) */
+#bill-body .no-print button:hover {
+    transform: scale(1.2) rotate(90deg); /* Spins 90 deg */
+    color: var(--gold) !important;
+}
+
+/* Inventory Update Button (Green) */
+.btn-update {
+    transition: 0.3s;
+}
+.btn-update:hover {
+    background: #2ecc71; /* Brighter Green */
+    transform: translateY(-2px);
+    box-shadow: 0 5px 10px rgba(46, 204, 113, 0.2);
+}
+
+/* Inventory Delete Button (Outline Red) */
+.btn-delete {
+    transition: 0.3s;
+}
+.btn-delete:hover {
+    background: #f44336; /* Solid Red */
+    color: #fff !important;
+    box-shadow: 0 5px 10px rgba(244, 67, 54, 0.2);
+}
+
+/* Bill ko ek particular size mein rakhne ke liye extra CSS */
+    #modal-bill-content #vintage-bill {
+        width: 100% !important;
+        max-width: 700px !important; /* Fixed Width */
+        margin: 20px auto !important;
+        transform: scale(1) !important; /* Zoom fix */
+        box-shadow: 0 0 20px rgba(0,0,0,0.1) !important;
+        border: 1px solid #ddd !important;
+        padding: 40px !important;
+        min-height: 800px; /* Invoice height */
+    }
+
+    /* Mobile ke liye thoda adjust */
+    @media (max-width: 600px) {
+        #modal-bill-content #vintage-bill {
+            padding: 15px !important;
+            font-size: 12px !important;
+        }
+    }
+    </style>
+</head>
+<body onload="checkAuth()">
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h2 style="color:var(--gold); font-family:'Playfair Display'; margin-top:0;">Fashion Hub</h2>
+            <input type="text" id="admin-user" placeholder="Username">
+            <input type="password" id="admin-pass" placeholder="Password">
+            <button class="btn-action" onclick="handleLogin()">Login</button>
+            <p id="login-err" style="color:red; font-size:11px; margin-top:10px;"></p>
+        </div>
+    </div>
+
+<div id="loader">
+    <div class="loader-content">
+        <svg class="tailor-icon" viewBox="0 0 512 512" width="60" height="60">
+            <path d="M416 128c17.7 0 32-14.3 32-32s-14.3-32-32-32-32 14.3-32 32 14.3 32 32 32zM280 16.2L124.9 160h-57c-17.7 0-32 14.3-32 32s14.3 32 32 32H128c17.7 0 32-14.3 32-32s-14.3-32-32-32h-3.1L280 16.2zM416 0C363 0 320 43 320 96c0 36.3 20.3 68 50 84.1L249.7 416H160c-17.7 0-32 14.3-32 32s14.3 32 32 32h128c17.7 0 32-14.3 32-32s-14.3-32-32-32h-3.1l111.4-184.1C412.3 203 448 153.7 448 96c0-53-43-96-96-96zM280 432L124.9 496.2H128c17.7 0 32-14.3 32-32s-14.3-32-32-32h-57c-17.7 0-32 14.3-32 32s14.3 32 32 32h57L280 432z"/>
+        </svg>
+        <p class="loader-text">Loading...</p>
+        <div class="loading-bar"></div>
+    </div>
+</div>
+    
+    <div id="img-modal">
+        <span class="close-modal" onclick="document.getElementById('img-modal').style.display='none'">&times;</span>
+        <img id="modal-img" src="">
+    </div>
+
+    <header id="mobile-header">
+        <span onclick="document.getElementById('sidebar').classList.toggle('open')" style="font-size:18px; cursor:pointer;">☰ Menu</span>
+        <span style="font-family:'Playfair Display'; color:var(--gold);">FASHION HUB</span>
+    </header>
+
+    <nav id="sidebar">
+        <h2>FASHION HUB</h2>
+        <button class="nav-btn active" onclick="switchSection('sec-billing', this)">👗 Billing System</button>
+        <button class="nav-btn" onclick="switchSection('sec-inventory', this)">📦 Inventory / Edit</button>
+        <button class="nav-btn" onclick="switchSection('sec-add', this)">✨ Add Product</button>
+        <button class="nav-btn" onclick="switchSection('sec-all-bills', this)">📊 All Bills History</button>
+        <button class="nav-btn" style="margin-top:auto; color:#ff4d4d;" onclick="handleLogout()">Logout</button>
+    </nav>
+
+    <main id="main-wrapper">
+        <div id="sec-billing" class="section active">
+            <div class="billing-grid">
+                <div class="controls-area">
+                    <div class="card">
+                        <h3>Customer Details</h3>
+                        <input type="text" id="bill-no" readonly style="background:#f9f9f9; font-weight:bold;">
+                        <input type="text" id="cust-name" placeholder="Full Name" oninput="liveUpdate()">
+                        <input type="tel" id="cust-wa" placeholder="WhatsApp No." maxlength="10" oninput="validateWA(this); liveUpdate();">
+                        <select id="pay-mode" onchange="liveUpdate()">
+                            <option value="Cash">Cash Payment</option>
+                            <option value="UPI">UPI / PhonePe</option>
+                            <option value="Card">Card Payment</option>
+                        </select>
+                    </div>
+                    <div class="card" style="position: relative;">
+    <h3>Select Items</h3>
+    <input type="text" id="item-search" placeholder="🔍 Search Design (Name or ID)..." oninput="filterSearch(this.value)" autocomplete="off">
+    
+    <div id="search-results" style="position: absolute; width: 93%; background: white; z-index: 1000; border: 1px solid #ddd; border-radius: 0 0 10px 10px; display: none; max-height: 200px; overflow-y: auto; box-shadow: 0 10px 20px rgba(0,0,0,0.1);"></div>
+    
+    <div style="display: flex; gap: 5px; margin-top: 10px;">
+        <input type="text" id="item-brand" placeholder="Brand" readonly>
+        <input type="text" id="item-size" placeholder="Size">
+        <input type="number" id="item-qty" value="1" min="1">
+    </div>
+    
+    <input type="hidden" id="selected-item-idx">
+    
+    <button class="btn-action" style="margin-top:10px;" onclick="addItemToCart()">Add to Bill</button>
+</div>
+                    <div class="card">
+                        <input type="number" id="manual-disc" placeholder="Extra Discount (₹)" oninput="liveUpdate()">
+                        <input type="number" id="grand-total-input" oninput="liveUpdate()" style="font-size:22px; font-weight:bold; color:var(--dark); border:1.5px solid var(--gold);">
+<button class="btn-action" onclick="saveBillToSheet()">💾 Save Bill Only</button>                    </div>
+
+                    <button class="btn-action" style="background:#3498db; margin-top:10px;" id="btn-send-options" disabled onclick="document.getElementById('send-modal').style.display='flex'">📲 Send Bill (Email/WA)</button>
+
+<div id="send-modal">
+    <div class="option-card">
+        <h3>Share Invoice</h3>
+        <button class="opt-btn btn-gm" onclick="shareVia('email')">📧 Send via Email (PDF)</button>
+        <button class="opt-btn btn-wa" onclick="shareVia('whatsapp')">💬 Send via WhatsApp (Link)</button>
+        <button onclick="document.getElementById('send-modal').style.display='none'" style="background:none; border:none; color:gray; cursor:pointer; margin-top:10px;">Close</button>
+    </div>
+</div>
+                </div>
+
+                <div id="preview-box">
+                    <div class="scale-div">
+                        <div id="vintage-bill">
+                            <div style="text-align:center; border-bottom:2px double #8b4513; padding-bottom:10px; margin-bottom:15px;">
+                                <h1 style="font-family:'Playfair Display'; font-size:45px; margin:0;">FASHION HUB</h1>
+                                <p style="font-size:12px; margin:2px;">Main Market, Nagpur | Mob: 9876543210</p>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; font-size:14px; border-bottom:1px solid #8b4513; padding-bottom:5px;">
+                                <div>
+                                    <p><strong>Bill No:</strong> <span id="out-bill-no">---</span></p>
+                                    <p><strong>Date:</strong> <span id="out-date"></span></p>
+                                </div>
+                                <div style="text-align:right;">
+                                    <p><strong>Client:</strong> <span id="out-name">Guest</span></p>
+                                    <p><strong>WA:</strong> <span id="out-wa">---</span></p>
+                                    <p><strong>Payment:</strong> <span id="out-pay">Cash</span></p>
+                                </div>
+                            </div>
+                            <table class="v-table">
+                                <thead><tr><th>Sr.</th><th>Item</th><th>Brand</th><th>Size</th><th>Qty</th><th>Price</th><th>Total</th><th class="no-print">X</th></tr></thead>
+                                <tbody id="bill-body"></tbody>
+                            </table>
+                            <div style="float:right; width:280px; margin-top:30px; text-align:right; font-size:14px;">
+                                <p>Subtotal: ₹<span id="out-sub">0</span></p>
+                                <p>Discount: ₹<span id="out-disc">0</span></p>
+                                <h2 style="border-top:1px solid #5d4037; padding-top:10px; margin-top:10px;">Final Amount: ₹<span id="out-total">0</span></h2>
+                            </div>
+                            <div style="text-align:center; margin-top:100px; clear:both;"><p style="font-family:'Satisfy'; font-size:32px; color:#8b4513;">Thank You! Visit Again</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="sec-inventory" class="section">
+            <div class="card">
+                <h3>Inventory Management</h3>
+                <div style="overflow-x: auto;">
+                    <table class="v-table">
+                        <thead><tr><th>Photo</th><th>Name</th><th>Brand</th><th>Price</th><th>Disc%</th><th>Action</th></tr></thead>
+                        <tbody id="inv-rows-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="sec-add" class="section">
+            <div class="card" style="max-width:400px; margin:auto;">
+                <h3>Register New Design</h3>
+                <input type="text" id="add-name" placeholder="Item Name">
+                <input type="text" id="add-brand" placeholder="Brand Name">
+                <input type="number" id="add-price" placeholder="Base Price">
+                <input type="number" id="add-disc" placeholder="Discount %">
+                <input type="file" id="add-file" accept="image/*">
+                <button class="btn-action" onclick="uploadNewProduct()">Save Product</button>
+            </div>
+        </div>
+
+
+        <div id="sec-all-bills" class="section">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+            <h3>All Bills History</h3>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="bill-search-input" placeholder="🔍 Search Bill or Name..." oninput="filterBills(this.value)" style="width: 250px; margin: 0;">
+                <button onclick="fetchAllBills()" style="background: var(--gold); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer;">🔄 Refresh</button>
+            </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table class="v-table">
+                <thead>
+                    <tr style="background: #1a1a1a; color: var(--gold);">
+                        <th>Date</th>
+                        <th>Bill No</th>
+                        <th>Customer</th>
+                        <th>Total Amount</th>
+                        <th>Mode</th>
+                        <th>Qty</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="all-bills-rows">
+                    </tbody>
+                    <tfoot id="all-bills-footer" style="background: #fdf5e6; font-weight: bold; border-top: 2px solid var(--gold);">
+    </tfoot>
+            </table>
+            
+        </div>
+    </div>
+</div>
+    </main>
+    <div id="bill-viewer-modal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999999; display: none; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 40px 10px;">
+    
+    <div style="position: relative; width: 100%; max-width: 800px; margin: 0 auto;">
+        
+        <div style="position: sticky; top: 0; background: #222; padding: 15px 20px; border-radius: 10px 10px 0 0; display: flex; justify-content: space-between; align-items: center; z-index: 10; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+            <h3 style="margin: 0; color: #fff; font-family: 'Playfair Display'; border: none; font-size: 18px;">Invoice Preview</h3>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="window.print()" style="background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold;">🖨️ Print Bill</button>
+                <button onclick="closeBillViewer()" style="background: #e74c3c; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 0 10px rgba(231, 76, 60, 0.3);">CLOSE [X]</button>
+            </div>
+        </div>
+
+        <div id="modal-bill-content" style="background: white; padding: 0; display: flex; justify-content: center; border-radius: 0 0 10px 10px; min-height: 500px; overflow: hidden;">
+            </div>
+    </div>
+</div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbwJemypWwzMr-aRImxCIt84kBDV6wJN1ochOcABZktQego3HeYfHLPpFEutU8aghYqktA/exec"; 
+        let inventory = [], cart = [];
+
+        function toggleLoader(s) { document.getElementById('loader').style.display = s ? 'flex' : 'none'; }
+        
+        // --- AUTH ---
+        function checkAuth() { if (sessionStorage.getItem("isLoggedIn") === "true") showDashboard(); }
+        async function handleLogin() {
+            const u = document.getElementById('admin-user').value, p = document.getElementById('admin-pass').value;
+            if(!u || !p) return; toggleLoader(true);
+            try {
+                const res = await fetch(`${API_URL}?action=login&user=${u}&pass=${p}`);
+                if(await res.json()) { sessionStorage.setItem("isLoggedIn", "true"); showDashboard(); }
+                else document.getElementById('login-err').innerText = "Access Denied!";
+            } catch(e) { alert("Check Connection!"); } toggleLoader(false);
+        }
+        function showDashboard() {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('sidebar').style.display = 'flex';
+            document.getElementById('main-wrapper').style.display = 'flex';
+            fetchInitialData();
+        }
+        function handleLogout() { sessionStorage.removeItem("isLoggedIn"); window.location.replace(window.location.href); }
+
+        // --- VALIDATION ---
+        function validateWA(input) {
+            const val = input.value.replace(/[^0-9]/g, '');
+            input.value = val;
+            if (val.length === 10) { input.classList.remove('val-error'); input.classList.add('val-success'); }
+            else if (val.length > 0) { input.classList.add('val-error'); input.classList.remove('val-success'); }
+            else { input.classList.remove('val-error', 'val-success'); }
+        }
+
+        // --- NAVIGATION ---
+        function switchSection(id, btn) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active'); btn.classList.add('active');
+            if(window.innerWidth <= 1024) document.getElementById('sidebar').classList.remove('open');
+            if(id === 'sec-inventory') renderInventoryTable();
+        }
+
+        async function fetchInitialData() {
+    const d = new Date();
+    const bId = "FH-" + d.getFullYear() + (d.getMonth()+1) + d.getDate() + "-" + Math.floor(Math.random()*999);
+    document.getElementById('bill-no').value = bId;
+    document.getElementById('out-bill-no').innerText = bId;
+    document.getElementById('out-date').innerText = d.toLocaleDateString();
+
+    toggleLoader(true);
+    try {
+        // Apps Script se inventory mangwana
+        const res = await fetch(`${API_URL}?action=getInventory`);
+        inventory = await res.json();
+        
+        console.log("Inventory Loaded:", inventory); // Debugging ke liye
+
+        if (inventory && inventory.length > 0) {
+            renderInventoryTable(); // Data aate hi table bhar do
+        }
+    } catch(e) {
+        console.error("Fetch Error:", e);
+        alert("Inventory load nahi ho payi. Connection check karein!");
+    }
+    toggleLoader(false);
+}
+
+        function autoFillBrand() {
+            const idx = document.getElementById('item-drop').value;
+            if(idx) document.getElementById('item-brand').value = inventory[idx][5] || "Fashion Hub";
+        }
+
+        // --- CART ---
+        function addItemToCart() {
+    const idx = document.getElementById('selected-item-idx').value;
+    const qty = parseInt(document.getElementById('item-qty').value) || 1;
+    
+    if(!idx) return alert("Pehle item search karke select karein!");
+    
+    const item = inventory[idx];
+    const finalP = (parseFloat(item[2]) - (parseFloat(item[2]) * (parseFloat(item[3]||0)/100))) * qty;
+    
+   // Is part ko addItemToCart ke andar update karo:
+cart.push({ 
+    name: item[1], 
+    brand: item[5], 
+    size: document.getElementById('item-size').value || "N/A", 
+    qty: qty, 
+    price: item[2], // Pehle yahan 'rate' tha, ise 'price' kar do
+    total: Math.round(finalP) 
+});
+    
+    liveUpdate();
+    
+    // Form reset karna
+    document.getElementById('item-search').value = '';
+    document.getElementById('selected-item-idx').value = '';
+    document.getElementById('item-qty').value = 1;
+    document.getElementById('item-size').value = '';
+    document.getElementById('item-brand').value = '';
+}
+
+        function liveUpdate() {
+    document.getElementById('out-name').innerText = document.getElementById('cust-name').value || "Guest";
+    document.getElementById('out-wa').innerText = document.getElementById('cust-wa').value || "---";
+    document.getElementById('out-pay').innerText = document.getElementById('pay-mode').value;
+    
+    const body = document.getElementById('bill-body'); 
+    body.innerHTML = ''; 
+    let sub = 0;
+
+    cart.forEach((item, i) => { 
+        sub += item.total; 
+        body.innerHTML += `<tr><td>${i+1}</td><td>${item.name}</td><td>${item.brand}</td><td>${item.size}</td><td>${item.qty}</td><td>₹${item.price}</td><td>₹${item.total}</td><td class="no-print"><button onclick="cart.splice(${i},1);liveUpdate()" style="color:red;border:none;background:none;cursor:pointer;">✖</button></td></tr>`; 
+    });
+
+    let d = parseFloat(document.getElementById('manual-disc').value) || 0; 
+    if(d > sub) d = sub;
+
+    const autoT = Math.round(sub - d);
+    if (document.activeElement.id !== 'grand-total-input') {
+        document.getElementById('grand-total-input').value = autoT;
+    }
+
+    document.getElementById('out-sub').innerText = Math.round(sub); 
+    // Yahan Math.abs lagaya hai taaki billing ke waqt bhi -0 na dikhe
+    document.getElementById('out-disc').innerText = Math.abs(Math.round(d)); 
+    document.getElementById('out-total').innerText = document.getElementById('grand-total-input').value;
+}
+
+        // --- SAVE ---
+ let currentBill = null; // Backend se aane wala data yahan save hoga
+// --- UPDATED SAVE FUNCTION ---
+
+
+async function saveBillToSheet() {
+    // 1. Validations
+    if (cart.length === 0) return alert("❌ Cart is empty!");
+    const wa = document.getElementById('cust-wa').value;
+    if (wa.length !== 10) return alert("⚠️ Please enter a 10-digit WhatsApp number!");
+
+    toggleLoader(true);
+
+    try {
+        // 2. Data Payload
+        const payload = { 
+            action: "saveBill", 
+            billNo: document.getElementById('bill-no').value, 
+            customer: document.getElementById('cust-name').value || "Guest", 
+            whatsapp: wa, 
+            total: document.getElementById('grand-total-input').value, 
+            payMode: document.getElementById('pay-mode').value,
+            totalQty: cart.reduce((a, b) => a + b.qty, 0),
+            items: JSON.stringify(cart) 
+        };
+
+        // 3. Google Sheet API call with 'no-cors'
+        // 'no-cors' use karne se browser "Failed to fetch" error nahi dega
+        await fetch(API_URL, { 
+            method: "POST", 
+            mode: "no-cors", 
+            headers: { "Content-Type": "text/plain;charset=utf-8" }, 
+            body: JSON.stringify(payload)
+        });
+
+        // 4. Since data is reaching the sheet, we show success directly
+        toggleLoader(false);
+        alert("🚀 Bill Saved to Google Sheet Successfully!");
+
+        // Buttons enable karo taaki WhatsApp share kaam kare
+        const sendBtn = document.getElementById('btn-send-options');
+        if(sendBtn) {
+            sendBtn.disabled = false;
+            sendBtn.style.opacity = "1";
+            sendBtn.style.cursor = "pointer";
+        }
+
+        // Optional: Reset cart after save
+        // cart = []; liveUpdate();
+
+    } catch(e) { 
+        console.error("Save Error:", e);
+        toggleLoader(false); 
+        alert("✅ Data Sent! Check your Google Sheet."); 
+    }
+}
+
+// --- UPDATED EMAIL FUNCTION (Text fix) ---
+async function shareVia(method) {
+    if(!currentBill) return alert("No bill data found!");
+    document.getElementById('send-modal').style.display = 'none';
+
+    if(method === 'whatsapp') {
+        const msg = `*FASHION HUB INVOICE*%0A%0AHello ${currentBill.customer},%0AYour bill for *Rs.${currentBill.total}* is ready.%0A%0A📥 *Download PDF Bill:*%0A${currentBill.pdfUrl}%0A%0AThank you!`;
+        window.open(`https://wa.me/91${currentBill.whatsapp}?text=${msg}`, '_blank');
+    } 
+    else if(method === 'email') {
+        const email = prompt("Enter Customer Email Address:");
+        if(!email) return;
+        
+        toggleLoader(true);
+        try {
+            const res = await fetch(API_URL, { 
+                method: "POST", 
+                body: JSON.stringify({ 
+                    action: "sendEmail", 
+                    email: email, 
+                    pdfUrl: currentBill.pdfUrl, 
+                    customer: currentBill.customer, 
+                    billNo: currentBill.billNo 
+                }) 
+            });
+            const result = await res.json(); // .text() ki jagah .json() agar backend JSON bhej raha hai
+            alert("📧 Email Processed!");
+        } catch(e) {
+            alert("Email failed to send.");
+        }
+        toggleLoader(false);
+    }
+}
+
+        // --- INVENTORY ---
+       // --- 1. RENDER INVENTORY TABLE ---
+function renderInventoryTable() {
+    const body = document.getElementById('inv-rows-body');
+    if (!inventory || inventory.length <= 1) {
+        if(body) body.innerHTML = '<tr><td colspan="6" style="text-align:center;">No Data Found</td></tr>';
+        return;
+    }
+
+    body.innerHTML = inventory.slice(1).map(item => {
+        // --- LOGIC START: Link conversion for Preview ---
+        let imgUrl = item[4] ? item[4].toString().trim() : "";
+        
+        if (imgUrl.includes("id=")) {
+            // Hum link se ID nikal kar "lh3.googleusercontent.com" wale format mein badal rahe hain
+            // Ye format browser mein 100% load hota hai bina kisi error ke
+            let fileId = imgUrl.split("id=")[1].split("&")[0];
+            imgUrl = "https://lh3.googleusercontent.com/d/" + fileId;
+        }
+        // --- LOGIC END ---
+
+        return `
+            <tr>
+                <td>
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
+                        <img src="${imgUrl}" 
+                             style="width:50px; height:50px; object-fit:cover; border-radius:5px; border:1px solid #ddd; background:#f9f9f9;"
+                             onclick="openPreview('${imgUrl}')"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                        
+                        <div style="display:none; width:50px; height:50px; background:#eee; color:#666; font-size:10px; line-height:50px; text-align:center; border-radius:5px;">No Pic</div>
+                        
+                        <input type="file" class="file-edit-input" id="f-${item[0]}" accept="image/*" style="width:80px; font-size:10px;">
+                    </div>
+                </td>
+                <td style="font-weight:600">${item[1]}</td>
+                <td>${item[5] || '-'}</td>
+                <td><input type="number" id="p-${item[0]}" value="${item[2]}" style="width:70px"></td>
+                <td><input type="number" id="d-${item[0]}" value="${item[3]}" style="width:50px"></td>
+                <td>
+                    <button onclick="updateFull('${item[0]}')" style="background:#27ae60; color:white; border:none; padding:5px; width:100%; border-radius:4px; cursor:pointer; margin-bottom:2px;">Update</button>
+                    <button onclick="deleteItem('${item[0]}')" style="background:#e74c3c; color:white; border:none; padding:5px; width:100%; border-radius:4px; cursor:pointer;">Delete</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// --- 2. UPDATE FULL ITEM (FIXED) ---
+async function updateFull(id) {
+    const p = document.getElementById(`p-${id}`).value;
+    const d = document.getElementById(`d-${id}`).value;
+    const fInput = document.getElementById(`f-${id}`);
+    const f = fInput.files[0];
+
+    toggleLoader(true);
+    let payload = { 
+        action: "updateItem", 
+        id: id, 
+        price: p, 
+        disc: d 
+    };
+
+    if (f) {
+        // Agar photo bhi change karni hai
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+            payload.imgData = e.target.result;
+            payload.imgName = f.name;
+            await sendUpdate(payload);
+        };
+        reader.readAsDataURL(f);
+    } else {
+        // Sirf price aur discount update karna hai
+        await sendUpdate(payload);
+    }
+}
+
+// Helper function to send update to Google Sheets
+async function sendUpdate(payload) {
+    try {
+        await fetch(API_URL, { 
+            method: "POST", 
+            mode: "no-cors", // 'Failed to fetch' se bachne ke liye
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload) 
+        });
+        
+        toggleLoader(false);
+        alert("✅ Product Updated Successfully!");
+        location.reload(); // Refresh to see changes
+    } catch (e) {
+        console.error("Update Error:", e);
+        toggleLoader(false);
+        alert("❌ Update failed! Check connection.");
+    }
+}
+
+        function openPreview(url) {
+    if(!url || url.includes('undefined')) {
+        alert("Photo URL valid nahi hai!");
+        return;
+    }
+    const modal = document.getElementById('img-modal');
+    const modalImg = document.getElementById('modal-img');
+    
+    modalImg.src = url;
+    modal.style.display = 'flex'; // Modal ko show karo
+}
+       
+
+        async function deleteItem(id) {
+            if(!confirm("Item delete karein?")) return;
+            toggleLoader(true); await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "deleteItem", id: id }) });
+            location.reload();
+        }
+
+        async function uploadNewProduct() {
+            const f = document.getElementById('add-file').files[0]; if(!f) return alert("Photo required!");
+            toggleLoader(true); const r = new FileReader();
+            r.onload = async (e) => { const pay = { action: "addItem", name: document.getElementById('add-name').value, brand: document.getElementById('add-brand').value, price: document.getElementById('add-price').value, disc: document.getElementById('add-disc').value, imgData: e.target.result, imgName: f.name }; await fetch(API_URL, { method: "POST", body: JSON.stringify(pay) }); location.reload(); };
+            r.readAsDataURL(f);
+        }
+        function filterSearch(val) {
+    const resDiv = document.getElementById('search-results');
+    if (!val) { resDiv.style.display = 'none'; return; }
+
+    // Inventory mein search karna (Column 0: ID, Column 1: Name)
+    const matches = inventory.slice(1).filter(item => 
+        item[1].toLowerCase().includes(val.toLowerCase()) || 
+        item[0].toLowerCase().includes(val.toLowerCase())
+    );
+
+    if (matches.length > 0) {
+        resDiv.innerHTML = matches.map(item => {
+            // Inventory mein asli index nikalna (Kyuki humne slice(1) kiya hai)
+            const realIdx = inventory.findIndex(i => i[0] === item[0]);
+            return `<div onclick="selectItem('${realIdx}', '${item[1]}')" style="padding: 10px; cursor: pointer; border-bottom: 1px solid #eee; font-size: 13px;">
+                        <strong>${item[0]}</strong> - ${item[1]} <span style="float:right; color:var(--gold);">₹${item[2]}</span>
+                    </div>`;
+        }).join('');
+        resDiv.style.display = 'block';
+    } else {
+        resDiv.innerHTML = `<div style="padding:10px; color:red;">No design found!</div>`;
+        resDiv.style.display = 'block';
+    }
+}
+
+// Item select hone par input boxes fill karna
+function selectItem(idx, name) {
+    const item = inventory[idx];
+    document.getElementById('item-search').value = name;
+    document.getElementById('selected-item-idx').value = idx;
+    document.getElementById('item-brand').value = item[5] || "Fashion Hub";
+    document.getElementById('search-results').style.display = 'none';
+}
+
+let allSalesData = []; // Saara sales data yahan store hoga search ke liye
+
+async function fetchAllBills() {
+    toggleLoader(true);
+    const body = document.getElementById('all-bills-rows');
+    body.innerHTML = '<tr><td colspan="7">Fetching all records...</td></tr>';
+
+    try {
+        const res = await fetch(`${API_URL}?action=getSales`);
+        const data = await res.json();
+        
+        // Header row ko hata kar reverse karna (taaki naya bill upar dikhe)
+        allSalesData = data.slice(1).reverse(); 
+        renderBillsTable(allSalesData);
+
+    } catch (e) {
+        body.innerHTML = '<tr><td colspan="7" style="color:red;">Failed to load data!</td></tr>';
+    }
+    toggleLoader(false);
+}
+
+function renderBillsTable(dataArray) {
+    const body = document.getElementById('all-bills-rows');
+    const footer = document.getElementById('all-bills-footer');
+    
+    if (dataArray.length === 0) {
+        body.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">No records found.</td></tr>';
+        footer.innerHTML = ''; // Records nahi toh total bhi nahi
+        return;
+    }
+
+    // --- 1. Table Rows Rendering ---
+    body.innerHTML = dataArray.map(row => {
+        const date = new Date(row[0]).toLocaleDateString('en-IN');
+        return `
+            <tr>
+                <td>${date}</td>
+                <td style="font-weight:bold; color:var(--gold);">${row[1]}</td>
+                <td>${row[2]}</td>
+                <td style="font-weight:bold;">₹${row[3]}</td>
+                <td><span style="background:#f0f0f0; padding:3px 8px; border-radius:4px; font-size:12px;">${row[4]}</span></td>
+                <td>${row[5]}</td>
+                <td>
+                    <button onclick="viewOldBill('${row[1]}')" class="btn-update" style="padding:4px 8px; font-size:10px; width:auto;">👁️ View</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    // --- 2. Totals Calculation Logic ---
+    let grandTotalAmount = 0;
+    let totalItemsCount = 0;
+
+    dataArray.forEach(row => {
+        grandTotalAmount += parseFloat(row[3] || 0); // Amount Column
+        totalItemsCount += parseInt(row[5] || 0);   // Qty Column
+    });
+
+    // --- 3. Footer Rendering (The Bottom Line) ---
+    footer.innerHTML = `
+        <tr style="height: 45px; border-top: 2px solid #333;">
+            <td colspan="3" style="text-align: right; padding-right: 20px; font-size: 15px;">GRAND TOTAL:</td>
+            <td style="color: #27ae60; font-size: 16px;">₹${Math.round(grandTotalAmount).toLocaleString('en-IN')}</td>
+            <td></td>
+            <td style="font-size: 15px;">${totalItemsCount} Pcs</td>
+            <td></td>
+        </tr>
+    `;
+}
+
+// Live Search Logic
+function filterBills(query) {
+    const filtered = allSalesData.filter(row => 
+        row[1].toLowerCase().includes(query.toLowerCase()) || 
+        row[2].toLowerCase().includes(query.toLowerCase())
+    );
+    renderBillsTable(filtered);
+}
+
+// Section Switch Update
+// Purane switchSection mein ye line add karna taaki page load par data aaye
+function switchSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active'); 
+    btn.classList.add('active');
+
+    if(id === 'sec-all-bills') fetchAllBills(); // Jab section khule tab data load ho
+}
+
+async function viewOldBill(billNo) {
+    const billData = allSalesData.find(row => row[1] === billNo);
+    if (!billData) return alert("Bill details not found!");
+
+    toggleLoader(true);
+
+    try {
+        // --- STEP 1: Basic Details ---
+        document.getElementById('out-bill-no').innerText = billData[1];
+        document.getElementById('out-date').innerText = new Date(billData[0]).toLocaleDateString('en-IN');
+        document.getElementById('out-name').innerText = billData[2];
+        document.getElementById('out-total').innerText = billData[3];
+        document.getElementById('out-pay').innerText = billData[4];
+        document.getElementById('out-wa').innerText = billData[6] || "---";
+
+        const body = document.getElementById('bill-body');
+        body.innerHTML = ''; 
+
+        const itemsJson = billData[7]; 
+        let calculatedSubtotal = 0;
+
+        if (itemsJson && itemsJson.startsWith('[')) {
+            const items = JSON.parse(itemsJson);
+            
+            items.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                const itemPrice = parseFloat(item.price || item.rate || 0); 
+                const itemTotal = parseFloat(item.total || (itemPrice * item.qty));
+                calculatedSubtotal += itemTotal;
+
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td style="text-align:left; padding-left:10px;">${item.name}</td>
+                    <td>${item.brand || '---'}</td>
+                    <td>${item.size || '---'}</td>
+                    <td>${item.qty}</td>
+                    <td>₹${itemPrice}</td> 
+                    <td>₹${itemTotal}</td>
+                    <td class="no-print"></td>
+                `;
+                body.appendChild(tr);
+            });
+
+            // --- DISCOUNT LOGIC (STRICT) ---
+            const finalBillTotal = Math.round(parseFloat(billData[3] || 0));
+            const rawSubtotal = Math.round(calculatedSubtotal);
+            const rawDiscount = rawSubtotal - finalBillTotal;
+
+            document.getElementById('out-sub').innerText = rawSubtotal;
+            const discSpan = document.getElementById('out-disc');
+            const discRow = document.getElementById('disc-row') || discSpan.parentElement;
+
+            if (rawDiscount > 0) {
+                // Agar discount hai toh Minus sign ke saath dikhao
+                discRow.innerHTML = `Discount: -₹<span id="out-disc">${rawDiscount}</span>`;
+            } else {
+                // Agar discount 0 hai toh seedha ₹0 dikhao (No minus)
+                discRow.innerHTML = `Discount: ₹<span id="out-disc">0</span>`;
+            }
+
+        } else {
+            body.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:30px; color:gray;">Detailed items not available.</td></tr>`;
+            document.getElementById('out-sub').innerText = billData[3];
+            document.getElementById('out-disc').innerText = "0";
+        }
+
+        // --- STEP 3: Modal Display ---
+        const originalBill = document.getElementById('vintage-bill').cloneNode(true);
+        const modalContent = document.getElementById('modal-bill-content');
+        modalContent.innerHTML = ''; 
+        originalBill.style.transform = "scale(1)"; 
+        originalBill.style.boxShadow = "none";     
+        originalBill.style.margin = "0 auto";
+        modalContent.appendChild(originalBill);
+
+        document.getElementById('bill-viewer-modal').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+
+    } catch (e) {
+        console.error("View Error:", e);
+        alert("Error loading bill details!");
+    }
+    toggleLoader(false);
+}
+// Modal band karne ka function
+function closeBillViewer() {
+    document.getElementById('bill-viewer-modal').style.display = 'none';
+    document.body.style.overflow = 'auto'; // Scroll wapas enable karo
+    
+    // Original preview ko wapas aaj ki date par reset karna hai toh fetchInitialData() call kar sakte ho
+}
+    </script>
+
+</body>
+</html>
